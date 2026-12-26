@@ -5,7 +5,7 @@ Architecture: iphoneos-arm64
 Maintainer: iRun
 Author: iRun
 Section: System
-Homepage: https://github.com/Tiany990628/irun-iauth
+Homepage: https://iosr.pages.dev/
 SileoDepiction: https://tiany990628.github.io/irun-iauth/depiction/dev.idroid.ext.appleauth.json
 Description: Standalone Apple Account, iCloud & App Store compatibility for iRun.
  Provides local Anisette/KBSYNC/SAP-200 daemon (idroid-anisetted), on-device

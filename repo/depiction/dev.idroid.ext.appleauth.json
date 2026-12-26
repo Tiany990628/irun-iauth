@@ -48,13 +48,18 @@
         },
         {
           "class": "DepictionTableButtonView",
-          "title": "Source Code & User Guide",
-          "action": "https://github.com/Tiany990628/irun-iauth"
+          "title": "iRun Website",
+          "action": "https://iosr.pages.dev/"
         },
         {
           "class": "DepictionTableButtonView",
-          "title": "GitHub Releases",
-          "action": "https://github.com/Tiany990628/irun-iauth/releases"
+          "title": "Downloads",
+          "action": "https://iosr.pages.dev/"
+        },
+        {
+          "class": "DepictionTableButtonView",
+          "title": "Bug Report (email)",
+          "action": "mailto:tianytw@muse.ai?subject=iRun%20Apple%20Auth%20bug%20report"
         }
       ]
     }

@@ -45,7 +45,7 @@
 
 ### Option 2: Install a `.deb` Package Manually
 
-1. Download the latest `dev.idroid.ext.appleauth_<version>_iphoneos-arm64.deb` from [GitHub Releases](https://github.com/Tiany990628/irun-iauth/releases) (or build it from source—see Option 3).
+1. Download the latest `dev.idroid.ext.appleauth_<version>_iphoneos-arm64.deb` from [iRun website](https://iosr.pages.dev/) (or build it from source—see Option 3).
 2. Install it inside iDroid using **Sileo** or `dpkg -i`:
    ```sh
    dpkg -i /path/to/dev.idroid.ext.appleauth_<version>_iphoneos-arm64.deb
@@ -121,3 +121,7 @@ For AI coding agents working in this repository, see [AGENTS.md](AGENTS.md).
 ## License
 
 Licensed under [GPL-3.0-or-later](LICENSE). See [docs/architecture.md](docs/architecture.md#repository--license-hygiene) for third-party dependency licenses and repository hygiene details.
+
+## Bug reports
+
+Email bug reports and feedback to tianytw@muse.ai.
