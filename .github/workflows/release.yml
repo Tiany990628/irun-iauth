@@ -135,11 +135,11 @@ jobs:
               EXTRA_ARGS="--prerelease"
             fi
             NOTES="$(cat <<EOF
-          ## iDroid Apple Auth ${TAG}
+          ## iRun Apple Auth ${TAG}
 
           Standalone Apple Account, iCloud (with 2FA), and App Store compatibility package (\`dev.idroid.ext.appleauth\`) for **iDroid** (rootless \`/var/jb\`).
 
-          - **Sileo Repository**: Add \`https://iauth.cc/\` in Sileo
+          - **Sileo Repository**: Add \`https://tiany990628.github.io/irun-iauth/\` in Sileo
           - **Manual Install**: Download the attached \`.deb\`, install via Sileo or \`dpkg -i\`, and **restart iDroid**
           - **SHA-256**: \`${SHA256}\`
           EOF

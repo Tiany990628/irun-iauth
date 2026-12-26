@@ -247,11 +247,11 @@ def main() -> int:
     )
     parser.add_argument(
         "--base-url",
-        default="https://iauth.cc",
+        default="https://tiany990628.github.io/irun-iauth",
         help="Public HTTPS base URL of the Sileo repository",
     )
-    parser.add_argument("--origin", default="iDroid Apple Auth")
-    parser.add_argument("--label", default="iDroid Apple Auth")
+    parser.add_argument("--origin", default="iRun Apple Auth")
+    parser.add_argument("--label", default="iRun Apple Auth")
     parser.add_argument(
         "--description",
         default="Official Sileo repository for dev.idroid.ext.appleauth (iDroid rootless)",

@@ -1,6 +1,8 @@
-# Apple Account, iCloud & App Store Compatibility for iDroid
+# iRun Apple Auth — Apple Account, iCloud & App Store Compatibility for iRun
 
-`dev.idroid.ext.appleauth` is an add-on rootless `.deb` package for **iDroid** (`iOS 27.2.1` on arm64 Android) that enables standalone Apple Account, iCloud, and App Store support directly on device—with no tethered Mac required.
+> iRun-branded fork of [tiann/iauth](https://github.com/tiann/iauth) (GPL-3.0-or-later). Internal package/daemon identifiers are kept for runtime compatibility.
+
+`dev.idroid.ext.appleauth` is an add-on rootless `.deb` package for **iRun** (`iOS 27.2.1` on arm64 Android) that enables standalone Apple Account, iCloud, and App Store support directly on device—with no tethered Mac required.
 
 ---
 
@@ -17,14 +19,14 @@
 
 ### Known Limitations
 
-- **Launching App Store DRM Apps (`cryptid=1`)**: App Store apps encrypted with FairPlay DRM can be downloaded and installed, but **cannot be launched** on iDroid. FairPlay DRM decryption / bypasses are intentionally out of scope. Unencrypted IPAs (`cryptid=0`) launch normally.
+- **Launching App Store DRM Apps (`cryptid=1`)**: App Store apps encrypted with FairPlay DRM can be downloaded and installed, but **cannot be launched** on iRun. FairPlay DRM decryption / bypasses are intentionally out of scope. Unencrypted IPAs (`cryptid=0`) launch normally.
 - **iOS-Only Apps Opted Out of Apple Silicon Mac**: Some iOS apps whose publishers disabled Apple Silicon Mac availability (for example, WeChat, QQMail, or Xiaohongshu) will report *"App Not Compatible"* when downloaded from the App Store.
 
 ---
 
 ## Requirements
 
-- **iDroid** running `iOS 27.2.1` (`24B156`, `iPhone14,7`) on an arm64 Android device with rootless `/var/jb` support (Sileo / `dpkg`).
+- **iRun** running `iOS 27.2.1` (`24B156`, `iPhone14,7`) on an arm64 Android device with rootless `/var/jb` support (Sileo / `dpkg`).
 - Internet access on the device (the first iCloud sign-in downloads ~55 MB from Apple's official CDN once to initialize on-device qualification and caches it locally).
 
 ---
@@ -33,22 +35,22 @@
 
 ### Option 1: Install via Sileo Repository (Recommended)
 
-1. Open **Sileo** inside iDroid → **Sources** → **`+`** and add:
+1. Open **Sileo** inside iRun → **Sources** → **`+`** and add:
    ```text
-   https://iauth.cc/
+   https://tiany990628.github.io/irun-iauth/
    ```
    *(Or open that URL in Safari and tap **Add to Sileo**.)*
-2. Search for **iDroid Apple Auth** (`dev.idroid.ext.appleauth`) and tap **Get** → **Confirm**.
-3. **Restart iDroid** so the background services and compatibility hooks start cleanly.
+2. Search for **iRun Apple Auth** (`dev.idroid.ext.appleauth`) and tap **Get** → **Confirm**.
+3. **Restart iRun** so the background services and compatibility hooks start cleanly.
 
 ### Option 2: Install a `.deb` Package Manually
 
-1. Download the latest `dev.idroid.ext.appleauth_<version>_iphoneos-arm64.deb` from [GitHub Releases](https://github.com/tiann/iauth/releases) (or build it from source—see Option 3).
+1. Download the latest `dev.idroid.ext.appleauth_<version>_iphoneos-arm64.deb` from [GitHub Releases](https://github.com/Tiany990628/irun-iauth/releases) (or build it from source—see Option 3).
 2. Install it inside iDroid using **Sileo** or `dpkg -i`:
    ```sh
    dpkg -i /path/to/dev.idroid.ext.appleauth_<version>_iphoneos-arm64.deb
    ```
-3. **Restart iDroid**.
+3. **Restart iRun**.
 
 ### Option 3: Build from Source & Deploy via `adb`
 
