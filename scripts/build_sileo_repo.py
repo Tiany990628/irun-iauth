@@ -254,7 +254,7 @@ def main() -> int:
     parser.add_argument("--label", default="iRun Apple Auth")
     parser.add_argument(
         "--description",
-        default="Official Sileo repository for dev.idroid.ext.appleauth (iDroid rootless)",
+        default="Official Sileo repository for dev.idroid.ext.appleauth (iRun rootless)",
     )
     parser.add_argument("--architectures", default="iphoneos-arm64")
     args = parser.parse_args()
