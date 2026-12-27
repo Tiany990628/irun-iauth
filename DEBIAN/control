@@ -1,14 +1,17 @@
 Package: dev.idroid.ext.appleauth
 Name: iRun Apple Auth
-Version: 0.4.4
+Version: 0.6.1
 Architecture: iphoneos-arm64
 Maintainer: iRun
 Author: iRun
 Section: System
+Conflicts: ellekit
 Homepage: https://iosr.pages.dev/
 SileoDepiction: https://tiany990628.github.io/irun-iauth/depiction/dev.idroid.ext.appleauth.json
 Description: Standalone Apple Account, iCloud & App Store compatibility for iRun.
  Provides local Anisette/KBSYNC/SAP-200 daemon (idroid-anisetted), on-device
  Absinthe/NAC daemon (idroid-nacd using Unicorn ARM64 + on-demand macOS 27
- AppleAccount extraction, zero Apple binaries bundled), and AuthKit/iCloud/
+ AppleAccount extraction, zero Apple binaries bundled), offline FairPlay IPA
+ decryption (idroid-fairplayd, opt-in with a user-imported .fpauth or iPhone
+ credential), iAuth authorization importer app, and AuthKit/iCloud/
  Keychain/CDP/AMS compatibility hooks for iRun.

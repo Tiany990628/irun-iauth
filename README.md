@@ -31,6 +31,12 @@
 
 ---
 
+
+> **0.6.1 (based on upstream iauth 0.6.0): App Store auto decryption.**
+> Encrypted App Store apps need one `.fpauth` authorization file exported from a Mac or jailbroken iPhone (same Apple Account), imported once in the **iAuth** app; after that, same-account downloads decrypt automatically. **ElleKit cannot coexist** with this package — remove it first. Reboot iRun after installing.
+> Host requirement: iOS 27.2.1 system; full sign-out / encrypted-app support needs an iRun build newer than 0.12.0 — pending the next formal release, current 0.12.1 may not sign out cleanly.
+> Bug reports: tianytw@muse.ai
+
 ## Installation
 
 ### Option 1: Install via Sileo Repository (Recommended)
