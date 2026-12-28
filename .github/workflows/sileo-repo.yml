@@ -1,4 +1,4 @@
-name: Publish Sileo Repository
+name: Publish APT Repository
 
 on:
   release:
@@ -14,13 +14,13 @@ on:
   workflow_call:
     inputs:
       include_prereleases:
-        description: "Include prerelease .deb assets in the Sileo repository"
+        description: "Include prerelease .deb assets in the repository"
         type: boolean
         default: false
   workflow_dispatch:
     inputs:
       include_prereleases:
-        description: "Include prerelease .deb assets in the Sileo repository"
+        description: "Include prerelease .deb assets in the repository"
         type: boolean
         default: false
 
@@ -101,7 +101,7 @@ jobs:
           print(f"Downloaded {count} .deb asset(s).")
           PY
 
-      - name: Build Sileo APT repository
+      - name: Build APT repository
         run: |
           BASE_URL="${{ steps.pages.outputs.base_url }}"
           BASE_URL="${BASE_URL%/}"

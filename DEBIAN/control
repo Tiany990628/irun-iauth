@@ -1,11 +1,11 @@
 Package: dev.idroid.ext.appleauth
 Name: iRun Apple Auth
-Version: 0.6.1
+Version: 0.7.1
 Architecture: iphoneos-arm64
+Depends: ellekit (>= 1.2)
 Maintainer: iRun
 Author: iRun
 Section: System
-Conflicts: ellekit
 Homepage: https://iosr.pages.dev/
 SileoDepiction: https://tiany990628.github.io/irun-iauth/depiction/dev.idroid.ext.appleauth.json
 Description: Standalone Apple Account, iCloud & App Store compatibility for iRun.

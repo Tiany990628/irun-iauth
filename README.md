@@ -1,6 +1,6 @@
 # iRun Apple Auth — Apple Account, iCloud & App Store Compatibility for iRun
 
-> iRun-branded fork of [tiann/iauth](https://github.com/tiann/iauth) (GPL-3.0-or-later). Internal package/daemon identifiers are kept for runtime compatibility.
+`dev.idroid.ext.appleauth` is an add-on `.deb` package for **iRun** (`iOS 27.2.1` on arm64 Android) that enables standalone Apple Account, iCloud, and App Store support directly on device—with no tethered Mac required.
 
 `dev.idroid.ext.appleauth` is an add-on rootless `.deb` package for **iRun** (`iOS 27.2.1` on arm64 Android) that enables standalone Apple Account, iCloud, and App Store support directly on device—with no tethered Mac required.
 
@@ -11,7 +11,9 @@
 - **Apple Account & iCloud Sign-In (with 2FA)**: Sign in to your Apple Account in **Settings** directly on the device, including two-factor authentication and standalone on-device iCloud qualification.
 - **Clean Sign-Out**: Sign out from **Settings → Apple Account** cleanly without hanging on unavailable hardware services.
 - **App Store Browsing & Search**: Browse the App Store, search apps, view app icons, ratings, and account entitlements.
-- **App Purchase, Download & Installation**: Acquire and install free or purchased **Apple Silicon Mac-compatible** universal `.ipa` apps directly from the App Store.
+- **App Purchase, Download & Installation**: Acquire and install free or purchased universal `.ipa` apps directly from the App Store, including an automatic Apple Configurator fallback for iOS-only apps opted out of Apple Silicon Mac.
+- **Encrypted App Store Apps (opt-in)**: After importing your own FairPlay authorization (`.fpauth` from an Apple Silicon Mac, or a 16-byte iPhone credential), `idroid-fairplayd` decrypts App Store IPAs offline and hands the decrypted IPA to the normal install path. Without an authorization, encrypted apps still install but cannot launch.
+- **iAuth app**: A home-screen app with a built-in local file browser (auto-detects `.fpauth` and 16-byte credentials under **On My iPhone**, **iAuth Documents**, **iDroidShare**, **Downloads**, and the bootstrap's `/tmp`, plus manual path input and "Open in iAuth" from Files), status view, and erase button. No command line or root needed.
 - **Standalone & Privacy-Minded**:
   - Works completely on device after initial setup—no Mac relay needed.
   - Bundles **zero** Apple binaries (required macOS `AppleAccount` components are fetched on demand directly from Apple's official CDN and SHA-256 verified on device).
@@ -26,51 +28,55 @@
 
 ## Requirements
 
-- **iRun** running `iOS 27.2.1` (`24B156`, `iPhone14,7`) on an arm64 Android device with rootless `/var/jb` support (Sileo / `dpkg`).
+- **iRun 0.13.0 or later** running `iOS 27.2.1` (`24B156`, `iPhone14,7`) on an arm64 Android device, in beta `0.12.0-408` or later. Earlier versions used Sileo and an environment that current iRun no longer starts.
+- In iRun's settings on the Android side (long-press the iRun icon → **Settings** → **Device** → **Package environment**), a bootstrap installed with **Install Bootstrap…** and **Enable tweak injection** turned on. Without tweak injection the package installs but iOS never loads its hooks.
+- [ElleKit](https://github.com/owngoal-dev/ellekit), which loads the hooks. It is a dependency of the package, so Irisin installs it too, from `https://apt.owngoal.dev`.
 - Internet access on the device (the first iCloud sign-in downloads ~55 MB from Apple's official CDN once to initialize on-device qualification and caches it locally).
 
 ---
 
 
-> **0.6.1 (based on upstream iauth 0.6.0): App Store auto decryption.**
-> Encrypted App Store apps need one `.fpauth` authorization file exported from a Mac or jailbroken iPhone (same Apple Account), imported once in the **iAuth** app; after that, same-account downloads decrypt automatically. **ElleKit cannot coexist** with this package — remove it first. Reboot iRun after installing.
-> Host requirement: iOS 27.2.1 system; full sign-out / encrypted-app support needs an iRun build newer than 0.12.0 — pending the next formal release, current 0.12.1 may not sign out cleanly.
+> **0.7.1 (based on upstream iauth 0.7.0): Irisin / RootHide support.**
+> iRun 0.13 replaces Sileo with Irisin; add this source in Irisin (RootHide recommended, rootless also supported). ElleKit is now a dependency and installs with the package. Encrypted App Store apps still need one `.fpauth` authorization file exported from a Mac or jailbroken iPhone (same Apple Account), imported once in the **iAuth** app. Restart iRun after installing.
 > Bug reports: tianytw@muse.ai
 
 ## Installation
 
-### Option 1: Install via Sileo Repository (Recommended)
+### Option 1: Install via Irisin (Recommended)
 
-1. Open **Sileo** inside iRun → **Sources** → **`+`** and add:
+1. Open **Irisin** inside iRun → **Repositories** → **`+`** and add:
    ```text
    https://tiany990628.github.io/irun-iauth/
    ```
-   *(Or open that URL in Safari and tap **Add to Sileo**.)*
-2. Search for **iRun Apple Auth** (`dev.idroid.ext.appleauth`) and tap **Get** → **Confirm**.
-3. **Restart iRun** so the background services and compatibility hooks start cleanly.
+   *(Or open that URL in Safari and tap **Add to Irisin**.)*
+2. Search for **iRun Apple Auth** (`dev.idroid.ext.appleauth`) and tap **Install**, then **Execute** in the queue.
+3. **Restart iRun** (iRun settings → **Shut down all instances**, then open it again) so the background services and compatibility hooks start cleanly.
 
 ### Option 2: Install a `.deb` Package Manually
 
-1. Download the latest `dev.idroid.ext.appleauth_<version>_iphoneos-arm64.deb` from [iRun website](https://iosr.pages.dev/) (or build it from source—see Option 3).
-2. Install it inside iDroid using **Sileo** or `dpkg -i`:
-   ```sh
-   dpkg -i /path/to/dev.idroid.ext.appleauth_<version>_iphoneos-arm64.deb
-   ```
-3. **Restart iRun**.
+1. Download the latest package for your bootstrap from [GitHub Releases](https://github.com/Tiany990628/irun-iauth/releases) (or build it from source—see Option 3):
+
+   | Bootstrap | Package |
+   | --- | --- |
+   | RootHide | `dev.idroid.ext.appleauth_<version>_iphoneos-arm64e.deb` |
+   | Rootless | `dev.idroid.ext.appleauth_<version>_iphoneos-arm64.deb` |
+2. Open it in **Irisin** inside iDroid, or run `dpkg -i` as root after installing ElleKit.
+3. **Restart iDroid**.
 
 ### Option 3: Build from Source & Deploy via `adb`
 
 Requires macOS with Xcode iOS SDK, `cmake`, `git`, `curl`, `python3`, and `adb`:
 
 ```sh
-# Build the .deb package (automatically fetches verified dependencies)
+# Build both .deb packages (automatically fetches verified dependencies)
 ./build.sh
 
-# Build and deploy directly to a connected Android device running iDroid
+# Build and deploy the matching one to a connected Android device running iDroid
+# (ElleKit must already be installed there)
 ANDROID_SERIAL=<device-serial> ./deploy.sh --build
 ```
 
-The built package is output to `out/dev.idroid.ext.appleauth_<version>_iphoneos-arm64.deb`.
+The built packages are output to `out/dev.idroid.ext.appleauth_<version>_iphoneos-{arm64,arm64e}.deb`.
 
 ---
 
@@ -89,25 +95,45 @@ The built package is output to `out/dev.idroid.ext.appleauth_<version>_iphoneos-
 2. Browse, search, and tap **Get** / **Install** on supported apps.
 3. Enter your Apple Account password when prompted to authorize the download.
 
-### 3. Sign Out
+### 3. Enable Encrypted App Store Apps (Optional)
+
+App Store IPAs are FairPlay-encrypted (`cryptid=1`) even when Apple delivers them with `dp=0`. To run them, import an authorization **for the Apple Account that owns the apps**:
+
+1. Get one of these on a real Apple device signed in to the same Apple Account:
+   - **Apple Silicon Mac**: Install at least one iPhone/iPad app from the Mac App Store, then export `authorization.fpauth` with [`WindySha/iOSStore`](https://github.com/WindySha/iOSStore)'s `ipadownload-fpauth` tool or `ipatool-rs fairplay-export-auth`. This is the portable `IPATFPA1` `.fpauth` format (the Mac's hardware binding + `SC Info.sidb`).
+   - **Jailbroken iPhone**: Use `ipadecrypt` to export a 16-byte credential (or copy an existing `~/.ipadecrypt/credentials/*.bin`); the file is exactly 16 bytes.
+2. Transfer the file into iDroid—for example into **Files → On My iPhone** (via iDroid's Android↔iOS file bridge or Safari Downloads), **Files → On My iPhone → iAuth** (`iAuth`'s `Documents` folder), `/var/mobile/Media/iDroidShare`, or the bootstrap's `/tmp`.
+3. Open the **iAuth** app on the Home Screen and tap **选择授权文件…**:
+   - The built-in local file browser automatically scans and lists `.fpauth` (`IPATFPA1`) and 16-byte credential files under **已发现的授权文件** for one-tap import.
+   - You can also browse local directories (**我的 iPhone** / **iAuth 文稿** / **iDroid 共享目录** / **下载** / **越狱环境临时目录**), use **手动输入文件路径…**, or tap a `.fpauth` file directly in **Files** and open it in **iAuth**.
+   - Confirm the status card shows **授权已导入**. Use **清除授权** to remove the imported authorization at any time.
+   - CLI fallback (inside a guest shell): `idroid-fairplayd import /path/to/authorization.fpauth --replace`, then confirm `idroid-fairplayd status` reports `available=yes`.
+4. Download or reinstall the app from the **App Store**. `AuthCompat.dylib` asks `idroid-fairplayd` to download the CDN IPA, inject store `SC_Info/*.sinf` when absent, and decrypt encrypted Mach-O pages offline, then points `appstored` at the decrypted local IPA while `AuthCompat.dylib` in `installd` verifies only those freshly decrypted executable SHA-256 digests (preserving original Apple entitlements). Any encrypted app installed before importing an authorization must be reinstalled.
+
+Both files are account-level secrets. Do not share them. Use **清除授权** in the app (or `idroid-fairplayd erase`) when finished. The package contains neither. Decryption happens entirely offline: no Mac or iPhone is needed after the one-time export. See [docs/compatibility.md](docs/compatibility.md#5-offline-fairplay-decryption-opt-in-user-imported-authorization) for the mechanism and limits.
+
+### 4. Sign Out
 
 Open **Settings → [Your Name] → Sign Out** as usual.
 
 ### 4. Optional: Change Default Signed-Out Storefront
 
-When signed out of the App Store, the default storefront is `143465-19,29`. To use a different storefront code, write it to `/var/jb/var/db/idroid-auth/storefront.txt` inside the iOS guest (for example, `143441-1,29` for the US storefront) and relaunch the App Store.
+When signed out of the App Store, the default storefront is `143465-19,29`. To use a different storefront code, write it to `/var/db/idroid-auth/storefront.txt` in the bootstrap (see [paths](#troubleshooting--uninstall); for example, `143441-1,29` for the US storefront) and relaunch the App Store.
 
 ---
 
 ## Troubleshooting & Uninstall
 
-- **Check service logs** (inside the iOS guest; all logs rotate at 512 KB and contain no PII):
-  - `/var/jb/tmp/anisetted.log` — Apple Account & App Store signing daemon
-  - `/var/jb/tmp/nacd.log` — On-device iCloud qualification daemon
-  - `/var/jb/tmp/auth-compat.log` — Compatibility layer trace log
-- **Run built-in self-test**: Create `/var/jb/tmp/.run-auth-selftest` before booting iDroid; after startup, inspect `/var/jb/tmp/auth-selftest.log`.
-- **Reset local auth state**: Remove files under `/var/jb/var/db/idroid-auth/` and restart iDroid to reprovision a fresh device identity.
-- **Uninstall**: Remove `dev.idroid.ext.appleauth` via **Sileo** or `dpkg -r dev.idroid.ext.appleauth`, then restart iDroid.
+The paths below are inside the bootstrap. On **RootHide** a terminal in the iOS guest uses them as they are; on **Rootless** put `/var/jb` in front.
+
+- **Check service logs** (all logs rotate at 512 KB and contain no PII):
+  - `/tmp/anisetted.log` — Apple Account & App Store signing daemon
+  - `/tmp/nacd.log` — On-device iCloud qualification daemon
+  - `/tmp/fairplayd.log` — Offline FairPlay decryption daemon
+  - `/tmp/auth-compat.log` — Compatibility layer trace log
+- **Run built-in self-test**: Create `/tmp/.run-auth-selftest` before booting iDroid; after startup, inspect `/tmp/auth-selftest.log`.
+- **Reset local auth state**: Remove files under `/var/db/idroid-auth/` and restart iDroid to reprovision a fresh device identity.
+- **Uninstall**: Remove `dev.idroid.ext.appleauth` via **Irisin** or `dpkg -r dev.idroid.ext.appleauth`, then restart iDroid.
 
 ---
 
