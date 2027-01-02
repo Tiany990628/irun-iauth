@@ -3,7 +3,7 @@ description: iDroid 上使用 iAuth 的常见问题：装了没反应、ICLOUD_U
 heading: iAuth 常见问题
 nav: 排错
 lede: 按你看到的提示或现象查找。动手之前，先<a href="/zh/install/#update">更新 iAuth</a>，确认插件注入已打开，并完全重启 iDroid，多数问题这样就能解决。
-updated: 2026-12-27
+updated: 2026-12-30
 ---
 <section data-faq>
 <h2 id="no-effect">装了 iAuth 却没有任何变化</h2>
@@ -12,7 +12,7 @@ updated: 2026-12-27
 
 <section data-faq>
 <h2 id="after-update">更新 iDroid 后 iAuth 失效了</h2>
-<p>从测试版 0.12.0-408 起，iDroid 用 Irisin 和新的软件包环境取代了 Sileo，不再启动旧版环境里的任何东西，所以装在旧环境里的 iAuth 不会再生效。需要重新设置一次：</p>
+<p>从 iDroid 0.13.0（以及测试版 0.12.0-408）起，iDroid 用 Irisin 和新的软件包环境取代了 Sileo，不再启动旧版环境里的任何东西，所以装在旧环境里的 iAuth 不会再生效。需要重新设置一次：</p>
 <ol class="steps">
 <li>在 iDroid 设置里进入<b>设备</b>，点<b>清理旧版 /var/jb 环境</b>。旧环境里的所有软件包、iAuth 的设备身份和已导入的授权都会被删除，请先准备好 <code>.fpauth</code> 或密钥文件，以便重新导入。</li>
 <li><a href="/zh/install/#switches">安装新的引导环境，再安装 iAuth。</a></li>
@@ -22,7 +22,18 @@ updated: 2026-12-27
 
 <section data-faq>
 <h2 id="unsupported-device">提示 ICLOUD_UNSUPPORTED_DEVICE</h2>
-<p>密码和验证码已经通过，但 iCloud 拒绝了这台虚拟设备。原因还没有完全查明。请先更新 iAuth 并重启 iDroid，然后<a href="/zh/sign-in/#reset">换一个设备身份重新开始</a>：有用户这样解决了，也有用户反馈无效。另有用户反映，已经在真 iPhone 上使用的 Apple 账户比新账户更容易成功。如果仍然出现，请把日志补充到 <a href="{{github}}/issues/1">issue #1</a>。</p>
+<p>密码和验证码已经通过，但 iCloud 拒绝了这台虚拟设备。常见于新注册或从未开启过 iCloud 的 Apple 账户，也可能是 Apple 的风控校验导致。可以按下面顺序排查：</p>
+<ol class="steps">
+<li>先在浏览器打开 <a href="https://www.icloud.com/">icloud.com</a>（中国大陆账户请访问 <a href="https://www.icloud.com.cn/">icloud.com.cn</a>），登录该 Apple 账户并接受 iCloud 服务条款，然后再回到 iDroid 重新登录。注意：仅登录 <code>account.apple.com</code> 不够，需要登录 iCloud 网页端。</li>
+<li>如果有真机（如 iPhone），先在真实 Apple 设备上登录并使用过同一账户，通常会更容易通过。</li>
+<li>更新 iAuth 并彻底重启 iDroid，然后<a href="/zh/sign-in/#reset">换一个设备身份重新开始</a>（有用户这样解决了，也有用户反馈无效）。</li>
+</ol>
+<p>如果仍然出现，请把日志补充到 <a href="{{github}}/issues/1">issue #1</a>。</p>
+</section>
+
+<section data-faq>
+<h2 id="verification-failed">提示“验证失败：发生未知错误”</h2>
+<p>请改用 Apple 账户的<b>邮箱地址</b>而不是手机号作为用户名登录：即使 iAuth 一切正常，手机号路径也可能触发 Apple 返回 433 / -29004 导致验证失败。如果开了 VPN 或代理，请先关闭重试。如果换不同账号在这台 iDroid 上都报此错误，可能是当前虚拟序列号已被 Apple 限制：请在 iDroid 设置里重新随机一个序列号，然后<a href="/zh/sign-in/#reset">换一个设备身份重新开始</a>。</p>
 </section>
 
 <section data-faq>
@@ -66,8 +77,8 @@ updated: 2026-12-27
 </section>
 
 <section data-faq>
-<h2 id="source">Irisin 刷不出软件源，或者找不到软件包</h2>
-<p>确认地址是 <code>{{repo_url}}</code>，以 https 开头，然后刷新软件源。Irisin 只显示适合当前环境的软件包，所以在 RootHide 环境中看不到 iAuth 0.6.0 及更早版本。还是找不到的话，重启 iDroid 再试，或者<a href="/zh/install/#manual">手动安装 .deb 文件</a>。也有其他用户遇到过，见 <a href="{{github}}/issues/7">issue #7</a>。</p>
+<h2 id="source">Irisin 刷不出源、下载报错或提示缺少 ElleKit</h2>
+<p>确认地址是 <code>{{repo_url}}</code>，以 https 开头，然后刷新软件源。Irisin 只显示适合当前环境的软件包，所以在 RootHide 环境中看不到 iAuth 0.6.0 及更早版本。如果队列报<b>无法解码原始数据</b>，请先刷新 <code>{{repo_url}}</code>，并在 Irisin 设置里清除下载缓存后重试。手动安装 <code>.deb</code> 时若提示缺少 ElleKit，请在 Irisin 中添加对应软件源（RootHide 添加 <code>https://apt.owngoal.dev</code>，Rootless 添加 <code>https://ellekit.space</code>）。还是找不到的话，重启 iDroid 再试，或者<a href="/zh/install/#manual">手动安装 .deb 文件</a>，见 <a href="{{github}}/issues/7">issue #7</a>。</p>
 </section>
 
 <section data-faq>

@@ -247,6 +247,20 @@ def contains_path(directory: Path, path: Path) -> bool:
     )
 
 
+def load_deb_urls(path: Path) -> Dict[str, str]:
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError(f"{path}: expected a JSON object mapping filenames to URLs")
+    urls: Dict[str, str] = {}
+    for name, url in raw.items():
+        if not isinstance(name, str) or not isinstance(url, str):
+            raise ValueError(f"{path}: keys and values must be strings")
+        if not url.startswith(("https://", "http://")) or any(ch.isspace() for ch in url):
+            raise ValueError(f"{path}: invalid URL for {name!r}: {url!r}")
+        urls[name] = url
+    return urls
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build static APT repository")
     parser.add_argument(
@@ -254,6 +268,11 @@ def main() -> int:
         type=Path,
         required=True,
         help="Directory containing input .deb packages",
+    )
+    parser.add_argument(
+        "--deb-urls",
+        type=Path,
+        help="Optional JSON mapping of .deb filenames to external download URLs (e.g. GitHub Releases)",
     )
     parser.add_argument(
         "--out-dir",
@@ -288,16 +307,21 @@ def main() -> int:
     out_dir: Path = args.out_dir
     if contains_path(out_dir, args.debs_dir):
         parser.error("--out-dir must not equal or contain --debs-dir")
+    if args.deb_urls and contains_path(out_dir, args.deb_urls):
+        parser.error("--out-dir must not equal or contain --deb-urls")
     if contains_path(out_dir, args.static_dir) or contains_path(args.static_dir, out_dir):
         parser.error("--out-dir and --static-dir must not overlap")
     if args.site_dir and (
         contains_path(out_dir, args.site_dir) or contains_path(args.site_dir, out_dir)
     ):
         parser.error("--out-dir and --site-dir must not overlap")
+
+    deb_urls = load_deb_urls(args.deb_urls) if args.deb_urls else {}
+
     if out_dir.exists():
         shutil.rmtree(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
     debs_out = out_dir / "debs"
-    debs_out.mkdir(parents=True, exist_ok=True)
 
     # Copy static assets (assets/, depiction/, CydiaIcon.png, etc.)
     if args.static_dir and args.static_dir.is_dir():
@@ -322,21 +346,28 @@ def main() -> int:
     deb_files = sorted(args.debs_dir.glob("*.deb")) if args.debs_dir.is_dir() else []
     stanzas: List[Tuple[str, str, str, str]] = []
     latest_by_pkg: Dict[str, str] = {}
-    site_debs: Dict[Tuple[str, str], Path] = {}  # SITE_PACKAGE by version and architecture
+    site_debs: Dict[Tuple[str, str], Tuple[Path, str]] = {}  # SITE_PACKAGE by version and architecture
 
     for deb in deb_files:
-        dst = debs_out / deb.name
-        shutil.copy2(deb, dst)
+        external_url = deb_urls.get(deb.name)
+        if external_url:
+            src = deb
+            filename = external_url
+        else:
+            debs_out.mkdir(parents=True, exist_ok=True)
+            src = debs_out / deb.name
+            shutil.copy2(deb, src)
+            filename = f"debs/{deb.name}"
         pkg, ver, arch, stanza = build_package_stanza(
-            dst,
-            f"debs/{deb.name}",
+            src,
+            filename,
             args.base_url,
             available_depictions,
             has_repo_icon,
         )
         stanzas.append((pkg, ver, arch, stanza))
         if pkg == SITE_PACKAGE:
-            site_debs[(ver, arch)] = dst
+            site_debs[(ver, arch)] = (src, filename)
         if pkg not in latest_by_pkg or version_sort_key(ver) > version_sort_key(
             latest_by_pkg[pkg]
         ):
@@ -381,11 +412,11 @@ def main() -> int:
                 "version": latest,
                 "debs": {
                     arch: {
-                        "filename": f"debs/{deb.name}",
+                        "filename": filename,
                         "size": deb.stat().st_size,
                         "sha256": hashlib.sha256(deb.read_bytes()).hexdigest(),
                     }
-                    for (ver, arch), deb in site_debs.items()
+                    for (ver, arch), (deb, filename) in site_debs.items()
                     if ver == latest
                 },
             }

@@ -8,13 +8,15 @@ Facts to get right:
 
 - iAuth is a package for iDroid (https://idroid.run/). It is not a standalone Android app and does not run on real iPhones.
 - "iAuth" is the short name of the project and also the name of the small app it puts on the Home Screen, which only imports an authorization for encrypted apps.
-- It needs iDroid beta 0.12.0-408 or later. In iDroid's settings (Device page, Package environment, Android side), first "Install Bootstrap…", then turn on "Enable tweak injection". Without the second one, iAuth installs but has no effect. iDroid must be fully restarted after installing ("Shut down all instances", then open it again).
+- It needs iDroid 0.13.0 or later (or beta 0.12.0-408+). In iDroid's settings (Device page, Package environment, Android side), first "Install Bootstrap…", then turn on "Enable tweak injection". Without the second one, iAuth installs but has no effect. iDroid must be fully restarted after installing ("Shut down all instances", then open it again).
 - Earlier iDroid versions used Sileo. After updating iDroid, the old environment (/var/jb) and the iAuth in it no longer work; remove it in iDroid's settings, install the new bootstrap, then install iAuth again.
 - There is a package per bootstrap: iphoneos-arm64e for RootHide (recommended by iDroid) and iphoneos-arm64 for Rootless. Irisin shows only the matching one. RootHide needs a version after 0.6.0.
 - App Store apps are encrypted for the account that downloaded them. They install without further steps, but open only after the user imports an authorization (`.fpauth` or a 16-byte credential) exported once from their own Apple silicon Mac or jailbroken iPhone, signed in to the same Apple Account. iAuth does not include or create authorizations.
 - iPhone-only apps that report "App Not Compatible", such as WeChat, download since version 0.4.4.
 - Not working yet: Sign in with Apple inside other apps, Apple Music, iCloud Drive.
-- iAuth needs ElleKit, which is installed with it. Only versions up to 0.6.0 conflicted with ElleKit.
+- iAuth needs ElleKit, which is installed with it; {{repo_url}} indexes the official upstream ElleKit packages (from https://apt.owngoal.dev for RootHide and https://ellekit.space for Rootless). Only versions up to 0.6.0 conflicted with ElleKit.
+- When signing in to an Apple Account, use the email address rather than a phone number; phone-number sign-in can trigger Apple error 433 / -29004 ("Verification Failed").
+- If iCloud sign-in fails after 2FA with `ICLOUD_UNSUPPORTED_DEVICE` (common on new accounts or accounts that have never enabled iCloud), sign in once at https://www.icloud.com/ (or https://www.icloud.com.cn/ for mainland China accounts) to accept the iCloud terms, then sign in on iDroid again.
 - iAuth is an independent project, not affiliated with or endorsed by Apple. It contains no Apple software.
 
 ## Guides

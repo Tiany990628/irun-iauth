@@ -3,12 +3,12 @@ description: How to install the bootstrap and turn on tweak injection in iDroid,
 heading: Install iAuth on iDroid
 nav: Install
 lede: Install the bootstrap and turn on tweak injection in iDroid, add <code>{{repo_url}}</code> to Irisin, install <strong>iDroid Apple Auth</strong>, then restart iDroid completely.
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 <h2 id="before">Before you start</h2>
 <ul>
 <li><strong>iDroid with the iPhone system</strong>, iOS 27.2.1. If you don't have iDroid yet, follow <a href="https://idroid.run/docs/install/">its install guide</a> first.</li>
-<li><strong>iDroid beta 0.12.0-408 or later.</strong> It installs packages with Irisin; earlier versions used Sileo and a different environment. Until the next release, turn on <b>Beta builds</b> in iDroid's settings under <b>About and updates</b>, then tap <b>Check for updates</b>. Beta builds are not tested before they are published, and you cannot go back to an older version without uninstalling.</li>
+<li><strong>iDroid 0.13.0 or later</strong> (or beta 0.12.0-408+). It installs packages with Irisin; earlier versions used Sileo and a different environment. Update in iDroid's settings under <b>About and updates</b> → <b>Check for updates</b>.</li>
 <li><strong>Used Sileo in an earlier iDroid?</strong> That environment no longer works, and neither does an iAuth installed in it. <a href="/troubleshooting/#after-update">What to do</a></li>
 </ul>
 
@@ -34,7 +34,7 @@ updated: 2026-12-27
 <li>In iDroid, open this site in Safari and tap <b>Add to Irisin</b> below. Or open Irisin, go to <b>Repositories</b>, tap <b>+</b> and enter the address:
 <pre><code>{{repo_url}}</code></pre></li>
 <li>In Irisin, search for <b>iDroid Apple Auth</b>.</li>
-<li>Tap <b>Install</b>, then open the queue and tap <b>Execute</b>. The queue also contains <b>ElleKit</b>, which loads iAuth into iOS.</li>
+<li>Tap <b>Install</b>, then open the queue and tap <b>Execute</b>. The queue also contains <b>ElleKit</b>, which loads iAuth into iOS; <code>{{repo_url}}</code> indexes the official upstream ElleKit builds so you do not need to add another source first.</li>
 </ol>
 <div class="actions"><a class="btn main" href="irisin://repository/add?url={{repo_url}}">Add to Irisin</a></div>
 
@@ -56,7 +56,7 @@ updated: 2026-12-27
 <li>RootHide: <a href="{{roothide_url}}">iphoneos-arm64e {{version}}</a> {{roothide_size}}</li>
 <li>Rootless: <a href="{{rootless_url}}">iphoneos-arm64 {{version}}</a> {{rootless_size}}</li>
 </ul></li>
-<li>Open the file in the Files app, share it and choose <b>Irisin</b>, then install it there. If ElleKit is reported missing, install it in Irisin first; it is in the source <code>https://apt.owngoal.dev</code>, which Irisin offers by default.</li>
+<li>Open the file in the Files app, share it and choose <b>Irisin</b>, then install it there. If ElleKit is reported missing, add the source for your bootstrap in Irisin (<code>https://apt.owngoal.dev</code> for RootHide, or <code>https://ellekit.space</code> for Rootless), or add <code>{{repo_url}}</code>, and install ElleKit first.</li>
 <li><a href="#restart">Restart iDroid completely.</a></li>
 </ol>
 <p>In a terminal, <code>dpkg -i</code> works only as root. Without it you get <code>requested operation requires superuser privilege</code>; use Irisin instead.</p>

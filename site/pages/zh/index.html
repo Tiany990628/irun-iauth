@@ -1,7 +1,7 @@
 title: iAuth 软件源：让 iDroid 登录 Apple 账户、iCloud 和 App Store
 description: iDroid 的免费 Irisin 软件源。添加 https://iauth.cc/，即可在安卓手机上的 iDroid 里登录 Apple 账户和 iCloud、从 App Store 下载 App，不需要 Mac。
 heading: iAuth：让 iDroid 登录 Apple 账户、iCloud 和 App Store
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 <section class="hero">
 <div class="wrap">
@@ -69,7 +69,7 @@ updated: 2026-12-27
 <details data-faq id="password"><summary>我的 Apple 账户密码会发到哪里？</summary><div><p>只发给 Apple。iAuth 没有自己的服务器：它的后台服务只接受本机（127.0.0.1）的连接，并直接与 Apple 通信。日志里不会记录邮箱、密码、Cookie 或登录令牌，<a href="{{github}}">源代码</a>也是公开的。</p></div></details>
 <details data-faq id="official"><summary>这是 Apple 官方的吗？</summary><div><p>不是。iAuth 是独立的开源项目，Apple 随时可能调整它的服务。请自行承担使用风险。</p></div></details>
 <details data-faq id="apple-binaries"><summary>软件包里有 Apple 的软件吗？</summary><div><p>没有。登录 iCloud 需要的一个组件，会由你的手机直接从 Apple 服务器下载，并核对固定的 SHA-256 值。</p></div></details>
-<details data-faq id="which-idroid"><summary>需要哪个版本的 iDroid？iPad 或 Mac 系统能用吗？</summary><div><p>需要 iDroid 里的 iPhone 系统，版本为 iOS 27.2.1。iAuth 不支持 iPadOS、macOS、watchOS 和 tvOS。请使用 iDroid 测试版 0.12.0-408 或更高版本：它带有本站教程所说的 Irisin 软件包环境，也包含登录和退出 Apple 账户所依赖的修复。<a href="/zh/install/#before">怎样获取</a></p></div></details>
+<details data-faq id="which-idroid"><summary>需要哪个版本的 iDroid？iPad 或 Mac 系统能用吗？</summary><div><p>需要 iDroid 里的 iPhone 系统，版本为 iOS 27.2.1。iAuth 不支持 iPadOS、macOS、watchOS 和 tvOS。请使用 iDroid 0.13.0 或更高版本（或测试版 0.12.0-408 及以上）：它带有本站教程所说的 Irisin 软件包环境，也包含登录和退出 Apple 账户所依赖的修复。<a href="/zh/install/#before">怎样获取</a></p></div></details>
 </div>
 </section>
 

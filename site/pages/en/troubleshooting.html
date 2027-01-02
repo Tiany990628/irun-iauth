@@ -3,7 +3,7 @@ description: Fixes for iAuth on iDroid: no effect after installing, ICLOUD_UNSUP
 heading: Fix problems with iAuth
 nav: Help
 lede: Find the message or symptom you see. If you haven't yet, first <a href="/install/#update">update iAuth</a>, check that tweak injection is on, and restart iDroid completely. That solves most cases.
-updated: 2026-12-27
+updated: 2026-12-30
 ---
 <section data-faq>
 <h2 id="no-effect">iAuth is installed but nothing changed</h2>
@@ -12,7 +12,7 @@ updated: 2026-12-27
 
 <section data-faq>
 <h2 id="after-update">iAuth stopped working after an iDroid update</h2>
-<p>iDroid beta 0.12.0-408 replaced Sileo with Irisin and a new package environment. It does not start anything from the environment an earlier version made, so an iAuth installed there has no effect any more. Set it up again:</p>
+<p>iDroid 0.13.0 (and beta 0.12.0-408+) replaced Sileo with Irisin and a new package environment. It does not start anything from the environment an earlier version made, so an iAuth installed there has no effect any more. Set it up again:</p>
 <ol class="steps">
 <li>In iDroid's settings, open <b>Device</b> and tap <b>Remove legacy /var/jb environment</b>. This deletes all packages in it, iAuth's device identity and an imported authorization, so have your <code>.fpauth</code> or credential file ready to import again.</li>
 <li><a href="/install/#switches">Install the new bootstrap, then iAuth.</a></li>
@@ -22,7 +22,18 @@ updated: 2026-12-27
 
 <section data-faq>
 <h2 id="unsupported-device">ICLOUD_UNSUPPORTED_DEVICE</h2>
-<p>iCloud refused this virtual device after your password and code were accepted. The cause is not fully known yet. First update iAuth and restart iDroid. Then <a href="/sign-in/#reset">start over with a new device identity</a>; one user reported that this fixed it, another that it did not. An Apple Account that is already in use on a real iPhone may work better than a new one, also according to a user. If it stays, add your logs to <a href="{{github}}/issues/1">issue #1</a>.</p>
+<p>iCloud refused this virtual device after your password and code were accepted. This often happens with a newly created Apple Account or one that has never enabled iCloud, or due to Apple's account risk checks. Try these in order:</p>
+<ol class="steps">
+<li>Sign in on the web at <a href="https://www.icloud.com/">icloud.com</a> (or <a href="https://www.icloud.com.cn/">icloud.com.cn</a> for mainland China accounts) and accept the iCloud terms, then sign in on iDroid again. Signing in only at <code>account.apple.com</code> is not enough; you need to sign in to iCloud on the web.</li>
+<li>If you have a real Apple device (such as an iPhone), an Apple Account already signed in and used there is more likely to succeed.</li>
+<li>Update iAuth, restart iDroid completely, and <a href="/sign-in/#reset">start over with a new device identity</a> (this worked for some users and not for others).</li>
+</ol>
+<p>If it stays, add your logs to <a href="{{github}}/issues/1">issue #1</a>.</p>
+</section>
+
+<section data-faq>
+<h2 id="verification-failed">“Verification Failed: An unknown error occurred.”</h2>
+<p>Sign in with your Apple Account <b>email address</b> rather than a phone number: phone-number sign-in can trigger Apple error 433 / -29004 even when iAuth is working normally. If you have a VPN or proxy active, turn it off and retry. If every account fails on the same iDroid instance, Apple may have flagged the virtual serial number: choose a new random serial number in iDroid's settings, then <a href="/sign-in/#reset">start over with a new device identity</a>.</p>
 </section>
 
 <section data-faq>
@@ -66,8 +77,8 @@ updated: 2026-12-27
 </section>
 
 <section data-faq>
-<h2 id="source">Irisin does not load the source or cannot find the package</h2>
-<p>Check that the address is <code>{{repo_url}}</code>, starting with https, then refresh the repositories. Irisin shows only packages made for your environment, so iAuth 0.6.0 and earlier do not appear on RootHide. If the package is still missing, restart iDroid and try again, or <a href="/install/#manual">install the .deb file by hand</a>. Some users had to do this; see <a href="{{github}}/issues/7">issue #7</a>.</p>
+<h2 id="source">Irisin fails to download, cannot find ElleKit, or shows no package</h2>
+<p>Check that the address is <code>{{repo_url}}</code>, starting with https, then refresh the repositories. Irisin shows only packages made for your environment, so iAuth 0.6.0 and earlier do not appear on RootHide. If Irisin shows <b>cannot decode raw data</b> from an older cached download, refresh <code>{{repo_url}}</code>, clear the download cache in Irisin's Settings, and retry. If ElleKit is reported missing when installing a <code>.deb</code> by hand, add <code>https://apt.owngoal.dev</code> (RootHide) or <code>https://ellekit.space</code> (Rootless) in Irisin. If the package is still missing, restart iDroid and try again, or <a href="/install/#manual">install the .deb file by hand</a>. See <a href="{{github}}/issues/7">issue #7</a>.</p>
 </section>
 
 <section data-faq>

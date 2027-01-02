@@ -171,9 +171,12 @@ def render_site(
     }
     for root_kind, arch in (("roothide", "iphoneos-arm64e"), ("rootless", "iphoneos-arm64")):
         deb = pkg.get("debs", {}).get(arch)
-        common[f"{root_kind}_url"] = (
-            f"{base}/{deb['filename']}" if deb else f"{GITHUB}/releases/latest"
-        )
+        if deb:
+            filename = deb["filename"]
+            url = filename if filename.startswith(("http://", "https://")) else f"{base}/{filename}"
+        else:
+            url = f"{GITHUB}/releases/latest"
+        common[f"{root_kind}_url"] = url
         common[f"{root_kind}_size"] = human_size(deb["size"]) if deb else ""
         common[f"{root_kind}_sha256"] = deb["sha256"] if deb else ""
 

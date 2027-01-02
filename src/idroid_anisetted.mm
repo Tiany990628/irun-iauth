@@ -5,15 +5,18 @@
 // MbedTLS 3.6.2 and uses native NSURLSession for HTTPS transport to Apple.
 
 #include "daemon_setup.h"
+#include "local_request_guard.h"
 
 #import <CommonCrypto/CommonDigest.h>
 #import <Foundation/Foundation.h>
 
+#include <algorithm>
 #include <apple_auth/core.hpp>
 #include <apple_auth/store_core.hpp>
 
 #include <arpa/inet.h>
 #include <atomic>
+#include <chrono>
 #include <cerrno>
 #include <cstdarg>
 #include <cstdint>
@@ -894,9 +897,17 @@ class AuthState {
   NSDictionary* configurator_status() {
     std::lock_guard<std::mutex> lk(mu_);
     bool ok = cfg_session_.valid();
+    // Seconds since the sign-in; -1 without one, or if it was made before this daemon started.
+    long long age = -1;
+    if (ok && cfg_signed_in_at_ != std::chrono::steady_clock::time_point{}) {
+      age = std::chrono::duration_cast<std::chrono::seconds>(
+          std::chrono::steady_clock::now() - cfg_signed_in_at_).count();
+    }
     return @{
       @"ok": @YES,
       @"authenticated": @(ok),
+      @"authenticating": @(cfg_auth_running_.load() > 0),
+      @"age": @(age),
       @"dsid": [NSString stringWithUTF8String:cfg_session_.dsid.c_str()],
       @"pod": [NSString stringWithUTF8String:cfg_session_.pod.c_str()],
       @"storefront": [NSString stringWithUTF8String:cfg_session_.storefront.c_str()],
@@ -906,9 +917,12 @@ class AuthState {
     };
   }
 
-  void erase_configurator_session() {
+  // With `rejected_token`, only the session that token belongs to: a new one may have been saved since.
+  void erase_configurator_session(const std::string& rejected_token = {}) {
     std::lock_guard<std::mutex> lk(mu_);
+    if (!rejected_token.empty() && cfg_session_.password_token != rejected_token) return;
     cfg_session_ = ConfiguratorSession{};
+    cfg_signed_in_at_ = {};
     cfg_sap_.reset();
     unlink(configurator_session_path().c_str());
     logf("CFG    erased Configurator session");
@@ -917,6 +931,11 @@ class AuthState {
   // Authenticate a standalone Apple Configurator session via /WebObjects/MZFinance.woa/wa/authenticate/
   // using SapPlatform::macos (SAP-200 legacy) + Store AMD. Never logs PII/passwords/tokens.
   NSDictionary* configurator_auth(const std::vector<uint8_t>& body, int* status_out) {
+    struct Running {
+      std::atomic<int>& count;
+      explicit Running(std::atomic<int>& c) : count(c) { ++count; }
+      ~Running() { --count; }
+    } running(cfg_auth_running_);
     if (status_out) *status_out = 500;
     NSData* raw = [NSData dataWithBytes:body.data() length:body.size()];
     id obj = [NSJSONSerialization JSONObjectWithData:raw options:0 error:nil];
@@ -1113,6 +1132,7 @@ class AuthState {
       {
         std::lock_guard<std::mutex> lk(mu_);
         cfg_session_ = sess;
+        cfg_signed_in_at_ = std::chrono::steady_clock::now();
         save_configurator_session_locked();
       }
       logf("CFG    authenticated Configurator session dsid=%s pod=%s sf=%s cookies=%zu tok=%zu",
@@ -1142,15 +1162,58 @@ class AuthState {
     };
   }
 
+  // The apps in an App Store bundle, from its public web page: the catalog lookup above answers
+  // nothing for a bundle. Empty when the item is not a bundle (the page is a 404 then).
+  static std::vector<uint64_t> lookup_bundle_items(uint64_t itemId, const std::string& cc) {
+    std::vector<uint64_t> items;
+    NSString* url = [NSString stringWithFormat:@"https://apps.apple.com/%s/app-bundle/id%llu",
+                     cc.c_str(), static_cast<unsigned long long>(itemId)];
+    HttpResponseEx r = sync_https_request_ex(@"GET", url, @{
+      @"User-Agent": [NSString stringWithUTF8String:kConfiguratorUserAgent],
+      @"Accept": @"text/html",
+    }, nil, true);
+    if (r.status != 200 || r.body.length == 0) return items;
+    NSData* head = [@"id=\"serialized-server-data\">" dataUsingEncoding:NSUTF8StringEncoding];
+    NSData* tail = [@"</script>" dataUsingEncoding:NSUTF8StringEncoding];
+    NSRange from = [r.body rangeOfData:head options:0 range:NSMakeRange(0, r.body.length)];
+    if (from.location == NSNotFound) return items;
+    NSUInteger start = NSMaxRange(from);
+    NSRange to = [r.body rangeOfData:tail options:0 range:NSMakeRange(start, r.body.length - start)];
+    if (to.location == NSNotFound) return items;
+    id node = [NSJSONSerialization
+        JSONObjectWithData:[r.body subdataWithRange:NSMakeRange(start, to.location - start)]
+                   options:0 error:nil];
+    auto dict_at = [](id obj, NSString* key) -> id {
+      return [obj isKindOfClass:[NSDictionary class]] ? ((NSDictionary*)obj)[key] : nil;
+    };
+    node = dict_at(node, @"data");
+    if (![node isKindOfClass:[NSArray class]] || [(NSArray*)node count] == 0) return items;
+    node = ((NSArray*)node)[0];
+    for (NSString* key in @[@"data", @"shelfMapping", @"bundleChildren", @"items"]) node = dict_at(node, key);
+    if (![node isKindOfClass:[NSArray class]]) return items;
+    for (id child in (NSArray*)node) {
+      uint64_t child_id = strtoull(plist_scalar_str(dict_at(child, @"adamId")).c_str(), nullptr, 10);
+      if (child_id != 0 && child_id != itemId &&
+          std::find(items.begin(), items.end(), child_id) == items.end()) {
+        items.push_back(child_id);
+      }
+    }
+    return items;
+  }
+
   // Acquire a plaintext universal iOS .ipa + SINF via Apple Configurator protocol:
   //   1) Optional public MDM catalog lookup to resolve externalVersionId
   //   2) DownloadDispatch.woa/wa/ent/download (if 9610 LicenseRequired + auto_purchase ->
   //      MZFinance.woa/wa/buyProduct STDQ/GAME then retry ent/download)
+  //      If the requested version is refused (Mac variant), retry with the catalog's iPhone version
   //   3) Fallbacks: volumeStoreDownloadProduct -> DownloadDispatch /r/redownload
   // Returns normalized purchaseSuccess XML plist bytes on HTTP 200.
+  // A bundle has no version of its own to acquire: it fails with the bundle's apps in bundle_out.
   bool configurator_acquire(const std::vector<uint8_t>& body, std::vector<uint8_t>& plist_out,
-                            int* status_out, std::string* err_out, bool* needs_auth_out) {
+                            int* status_out, std::string* err_out, bool* needs_auth_out,
+                            std::vector<uint64_t>* bundle_out) {
     plist_out.clear();
+    if (bundle_out) bundle_out->clear();
     if (status_out) *status_out = 500;
     if (needs_auth_out) *needs_auth_out = false;
 
@@ -1252,6 +1315,17 @@ class AuthState {
         logf("CFG    MDM lookup item=%llu cc=%s -> evid=%s",
              static_cast<unsigned long long>(itemId), cc.c_str(),
              evid.empty() ? "none" : evid.c_str());
+        if (evid.empty()) {
+          std::vector<uint64_t> bundle_items = lookup_bundle_items(itemId, cc);
+          if (!bundle_items.empty()) {
+            logf("CFG    item=%llu is a bundle of %zu apps",
+                 static_cast<unsigned long long>(itemId), bundle_items.size());
+            if (bundle_out) *bundle_out = std::move(bundle_items);
+            if (status_out) *status_out = 502;
+            if (err_out) *err_out = "app_bundle";
+            return false;
+          }
+        }
       }
 
       // Generate kbsync bound to store_guid (hw6)
@@ -1336,6 +1410,11 @@ class AuthState {
         if (!parsedUrl || ![parsedUrl.scheme.lowercaseString isEqualToString:@"https"] ||
             !is_apple_store_host(parsedUrl.host)) {
           msgOut = "bad_asset_url";
+          return false;
+        }
+        // osxapps serves the Mac variant: not a zip, no usable SINF, nothing iOS can install.
+        if ([parsedUrl.host.lowercaseString isEqualToString:@"osxapps.itunes.apple.com"]) {
+          msgOut = "mac_asset";
           return false;
         }
 
@@ -1446,40 +1525,64 @@ class AuthState {
       std::string failCode;
       std::string failMsg;
 
-      // Step 1: ent/download
-      if (run_ent_download(failCode, failMsg)) {
+      // Step 1: ent/download; if 9610 (LicenseRequired), purchase free license then retry it
+      auto run_ent_licensed = [&]() -> bool {
+        if (run_ent_download(failCode, failMsg)) return true;
+        logf("CFG    ent/download miss cred=%s item=%llu fail=%s msg=\"%s\"",
+             cred.tag, static_cast<unsigned long long>(itemId), failCode.c_str(), failMsg.c_str());
+        if (failCode != "9610" || !autoPurchase) return false;
+        std::string pFail;
+        std::string pMsg;
+        if (!run_free_purchase(pFail, pMsg)) {
+          failCode = pFail;
+          failMsg = pMsg;
+          return false;
+        }
+        if (run_ent_download(failCode, failMsg)) return true;
+        logf("CFG    ent/download retry miss cred=%s item=%llu fail=%s msg=\"%s\"",
+             cred.tag, static_cast<unsigned long long>(itemId), failCode.c_str(), failMsg.c_str());
+        return false;
+      };
+      if (run_ent_licensed()) {
         if (status_out) *status_out = 200;
         return true;
       }
-      logf("CFG    ent/download miss cred=%s item=%llu fail=%s msg=\"%s\"",
-           cred.tag, static_cast<unsigned long long>(itemId), failCode.c_str(), failMsg.c_str());
 
-      // Step 2: if 9610 (LicenseRequired), purchase free license then retry ent/download
-      if (failCode == "9610" && autoPurchase) {
-        std::string pFail;
-        std::string pMsg;
-        if (run_free_purchase(pFail, pMsg)) {
-          if (run_ent_download(failCode, failMsg)) {
+      // Step 2: MZBuy (dt:1) sells an app that also has a Mac variant as that variant, so the
+      // version appstored asks for can be one ent/download refuses (HTTP 403) and the fallbacks below
+      // answer with a Mac asset. Ask the catalog for the iPhone version and use that from here on.
+      // A 401 is about the credentials, not the version.
+      if (!reqEvid.empty() && failCode.empty() && failMsg != "HTTP 401") {
+        std::string cc = country_code_for_storefront(cred.storefront);
+        std::string iosEvid = lookup_ios_external_version(itemId, cc);
+        logf("CFG    MDM lookup item=%llu cc=%s refused evid=%s -> evid=%s",
+             static_cast<unsigned long long>(itemId), cc.c_str(), evid.c_str(),
+             iosEvid.empty() ? "none" : iosEvid.c_str());
+        if (!iosEvid.empty() && iosEvid != evid) {
+          evid = iosEvid;
+          if (run_ent_licensed()) {
             if (status_out) *status_out = 200;
             return true;
           }
-          logf("CFG    ent/download retry miss cred=%s item=%llu fail=%s msg=\"%s\"",
-               cred.tag, static_cast<unsigned long long>(itemId), failCode.c_str(), failMsg.c_str());
-        } else {
-          failCode = pFail;
-          failMsg = pMsg;
         }
       }
 
-      bool isAuthFail = (failCode == "1008" || failCode == "2034" || failCode == "2042" ||
-                         failCode == "5002" || failMsg == "Your password has changed.");
-      if (isAuthFail) {
+      auto is_auth_failure = [](const std::string& code, const std::string& msg) -> bool {
+        return code == "1008" || code == "2034" || code == "2042" ||
+               code == "5002" || msg == "HTTP 401" || msg == "Your password has changed.";
+      };
+      auto record_auth_failure = [&](const std::string& code, const std::string& msg) {
+        const std::string& reason = !code.empty() ? code : msg;
         anyAuthErr = true;
-        lastErr = "auth failed (" + failCode + ")";
+        lastErr = "auth failed (" + reason + ")";
         if (cred.is_saved) {
-          logf("CFG    saved Configurator token rejected (%s); clearing", failCode.c_str());
-          erase_configurator_session();
+          logf("CFG    saved Configurator token rejected (%s); clearing", reason.c_str());
+          erase_configurator_session(cred.token);
         }
+      };
+
+      if (is_auth_failure(failCode, failMsg)) {
+        record_auth_failure(failCode, failMsg);
         continue;
       }
 
@@ -1505,6 +1608,10 @@ class AuthState {
         }
         logf("CFG    volumeStore miss cred=%s item=%llu fail=%s msg=\"%s\"",
              cred.tag, static_cast<unsigned long long>(itemId), vFail.c_str(), vMsg.c_str());
+        if (is_auth_failure(vFail, vMsg)) {
+          record_auth_failure(vFail, vMsg);
+          continue;
+        }
       }
 
       // Step 4: fallback DownloadDispatch /r/redownload
@@ -1525,6 +1632,10 @@ class AuthState {
         }
         logf("CFG    redownload miss cred=%s item=%llu fail=%s msg=\"%s\"",
              cred.tag, static_cast<unsigned long long>(itemId), rFail.c_str(), rMsg.c_str());
+        if (is_auth_failure(rFail, rMsg)) {
+          record_auth_failure(rFail, rMsg);
+          continue;
+        }
       }
 
       if (!failMsg.empty()) lastErr = failMsg;
@@ -1708,7 +1819,12 @@ class AuthState {
       @"X-Mme-Device-Id": [NSString stringWithUTF8String:device_id_.c_str()],
       @"X-Apple-I-MD-LU": [NSString stringWithUTF8String:local_user_hash_.c_str()],
       @"X-MMe-Client-Info": [NSString stringWithUTF8String:kClientInfoGsa],
-      @"X-Apple-Client-App-Name": @"Setup",
+      @"Accept": @"text/x-xml-plist",
+      @"X-Apple-Client-App-Name": @"Xcode",
+      @"X-Apple-I-Client-Bundle-Id": @"com.apple.dt.Xcode",
+      @"X-Apple-App-Info": @"com.apple.gs.xcode.auth",
+      @"X-Xcode-Version": @"27.0 (27A5218g)",
+      @"X-Apple-I-SRL-NO": [NSString stringWithUTF8String:serial_number_.c_str()],
       @"X-Apple-I-Client-Time": [NSString stringWithUTF8String:ctime.c_str()],
       @"X-Apple-I-TimeZone": @"UTC",
       @"X-Apple-Locale": @"en_US",
@@ -2147,7 +2263,9 @@ class AuthState {
   std::unordered_map<uint64_t, std::unique_ptr<apple_auth::Profile>> md_profiles_;
   std::unique_ptr<apple_auth::SapSession> sap_;
   std::unique_ptr<apple_auth::SapSession> cfg_sap_;
+  std::atomic<int> cfg_auth_running_{0};
   ConfiguratorSession cfg_session_;
+  std::chrono::steady_clock::time_point cfg_signed_in_at_{};
   StoreProvSlot store_prov_slots_[kMaxProvSlots];
   uint32_t next_prov_sid_ = 0;
   uint64_t gsa_hits_ = 0;
@@ -2276,6 +2394,13 @@ void* handle_http_client(void* arg) {
       req_body.assign(buf.begin() + hdr_end, buf.begin() + hdr_end + take);
     }
 
+    const std::string_view head(reinterpret_cast<const char*>(buf.data()), hdr_end);
+    if (!idroid::is_local_client_request(head)) {
+      write_json(fd, 403, "Forbidden", @{@"error": @"forbidden"});
+      close(fd);
+      return nullptr;
+    }
+
     if (method == "GET" && path == "/health") {
       write_json(fd, 200, "OK", g_state->health());
     } else if (method == "GET" && (path == "/" || path == "/v1/anisette" || path == "/anisette" || path == "/reprovision")) {
@@ -2300,7 +2425,7 @@ void* handle_http_client(void* arg) {
         write_json(fd, 503, "Service Unavailable",
                    @{@"error": [NSString stringWithUTF8String:err.c_str()]});
       }
-    } else if ((method == "POST" || method == "GET") && path == "/store/erase") {
+    } else if (method == "POST" && path == "/store/erase") {
       g_state->erase_store_amd();
       write_json(fd, 200, "OK", @{@"erased": @YES});
     } else if (method == "POST" && path == "/store/start") {
@@ -2345,7 +2470,7 @@ void* handle_http_client(void* arg) {
       } else {
         write_json(fd, 405, "Method Not Allowed", @{@"error": @"method not allowed"});
       }
-    } else if ((method == "POST" || method == "GET") && path == "/md/erase") {
+    } else if (method == "POST" && path == "/md/erase") {
       uint64_t dsid = strtoull(query_param(target, "dsid").c_str(), nullptr, 10);
       if (dsid == 0) {
         write_json(fd, 400, "Bad Request", @{@"error": @"missing dsid"});
@@ -2416,14 +2541,18 @@ void* handle_http_client(void* arg) {
       int st = 500;
       std::string err;
       bool needs_auth = false;
-      if (g_state->configurator_acquire(req_body, plist, &st, &err, &needs_auth)) {
+      std::vector<uint64_t> bundle;
+      if (g_state->configurator_acquire(req_body, plist, &st, &err, &needs_auth, &bundle)) {
         write_http_response(fd, 200, "OK", "application/x-apple-plist", plist.data(), plist.size());
       } else {
         const char* text = (st == 400) ? "Bad Request" : (st == 401 ? "Unauthorized" : "Bad Gateway");
+        NSMutableArray<NSNumber*>* bundle_items = [NSMutableArray array];
+        for (uint64_t item : bundle) [bundle_items addObject:@(item)];
         write_json(fd, st, text, @{
           @"ok": @NO,
           @"needs_auth": @(needs_auth),
           @"error": [NSString stringWithUTF8String:err.c_str()],
+          @"bundle_items": bundle_items,
         });
       }
     } else {

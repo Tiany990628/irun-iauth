@@ -3,12 +3,12 @@ description: 分步说明如何在 iDroid 中安装引导环境、打开插件�
 heading: 在 iDroid 上安装 iAuth
 nav: 安装
 lede: 在 iDroid 中安装引导环境并打开插件注入，把 <code>{{repo_url}}</code> 添加到 Irisin，安装 <strong>iDroid Apple Auth</strong>，最后完全重启 iDroid。
-updated: 2026-12-27
+updated: 2026-12-28
 ---
 <h2 id="before">开始之前</h2>
 <ul>
 <li><strong>iDroid 中的 iPhone 系统</strong>，版本为 iOS 27.2.1。还没装 iDroid 的话，请先看它的<a href="https://idroid.run/zh/docs/install/">安装教程</a>。</li>
-<li><strong>iDroid 测试版 0.12.0-408 或更高版本。</strong>它用 Irisin 安装软件包；更早的版本用的是 Sileo 和另一套环境。下一个正式版发布前，可以在 iDroid 设置的<b>关于与更新</b>里打开<b>接收测试版</b>，再点<b>检查更新</b>。测试版发布前没有经过测试，而且不卸载就不能退回旧版本。</li>
+<li><strong>iDroid 0.13.0 或更高版本</strong>（或测试版 0.12.0-408 及以上）。它用 Irisin 安装软件包；更早的版本用的是 Sileo 和另一套环境。可在 iDroid 设置的<b>关于与更新</b>里点<b>检查更新</b>。</li>
 <li><strong>以前在旧版 iDroid 里用过 Sileo？</strong>那套环境已经失效，装在里面的 iAuth 也不会再生效。<a href="/zh/troubleshooting/#after-update">处理方法</a></li>
 </ul>
 
@@ -34,7 +34,7 @@ updated: 2026-12-27
 <li>在 iDroid 的 Safari 中打开本站，点下面的<b>添加到 Irisin</b>。也可以打开 Irisin，进入<b>软件源</b>，点<b>+</b>，填入地址：
 <pre><code>{{repo_url}}</code></pre></li>
 <li>在 Irisin 中搜索 <b>iDroid Apple Auth</b>。</li>
-<li>点<b>安装</b>，再打开队列，点<b>执行</b>。队列里还会有 <b>ElleKit</b>，iAuth 要靠它加载到 iOS 中。</li>
+<li>点<b>安装</b>，再打开队列，点<b>执行</b>。队列里还会有 <b>ElleKit</b>，iAuth 要靠它加载到 iOS 中；<code>{{repo_url}}</code> 已直接索引上游官方 ElleKit，无需提前添加其他软件源。</li>
 </ol>
 <div class="actions"><a class="btn main" href="irisin://repository/add?url={{repo_url}}">添加到 Irisin</a></div>
 
@@ -56,7 +56,7 @@ updated: 2026-12-27
 <li>RootHide：<a href="{{roothide_url}}">iphoneos-arm64e {{version}}</a> {{roothide_size}}</li>
 <li>Rootless：<a href="{{rootless_url}}">iphoneos-arm64 {{version}}</a> {{rootless_size}}</li>
 </ul></li>
-<li>在“文件”App 中找到它，点分享，选择 <b>Irisin</b>，然后在 Irisin 中安装。如果提示缺少 ElleKit，请先在 Irisin 中安装它；它在 Irisin 默认提供的软件源 <code>https://apt.owngoal.dev</code> 里。</li>
+<li>在“文件”App 中找到它，点分享，选择 <b>Irisin</b>，然后在 Irisin 中安装。如果提示缺少 ElleKit，请先在 Irisin 中添加对应引导环境的软件源（RootHide 添加 <code>https://apt.owngoal.dev</code>，Rootless 添加 <code>https://ellekit.space</code>，或直接添加 <code>{{repo_url}}</code>）并先安装 ElleKit。</li>
 <li><a href="#restart">完全重启 iDroid。</a></li>
 </ol>
 <p>在终端里运行 <code>dpkg -i</code> 需要 root 权限，否则会提示 <code>requested operation requires superuser privilege</code>，这时请改用 Irisin 安装。</p>
